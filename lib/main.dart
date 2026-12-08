@@ -1,6 +1,8 @@
+import 'account_page.dart';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'register_page.dart';
 
 Future<void> main() async {
@@ -24,12 +26,10 @@ class BlueShieldApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF087EAA),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087EAA)),
         scaffoldBackgroundColor: const Color(0xFFF3F7FA),
       ),
-      home: const LoginPage(),
+      home: const AccountGate(),
     );
   }
 }
@@ -56,9 +56,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void login() {
@@ -69,8 +68,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       showMessage('登入流程原型：下一階段將接入簡訊驗證');
     } else {
-      if (idController.text.trim().isEmpty ||
-          passwordController.text.isEmpty) {
+      if (idController.text.trim().isEmpty || passwordController.text.isEmpty) {
         showMessage('請輸入 BLUE-SHIELD ID 及密碼');
         return;
       }
@@ -116,10 +114,7 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 42),
                   const Text(
                     '歡迎使用',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -170,10 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 10),
                     const Text(
                       '登入時將透過簡訊驗證身分',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.blueGrey,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                     ),
                   ] else ...[
                     const Text(
@@ -244,15 +236,11 @@ class _LoginPageState extends State<LoginPage> {
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.verified_user,
-                          size: 16, color: Colors.teal),
+                      Icon(Icons.verified_user, size: 16, color: Colors.teal),
                       SizedBox(width: 6),
                       Text(
                         '安全通訊・智慧防詐・保護隱私',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.blueGrey,
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.blueGrey),
                       ),
                     ],
                   ),
