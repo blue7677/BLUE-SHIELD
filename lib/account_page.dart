@@ -1,3 +1,5 @@
+import 'communication_page.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cloudflare_turnstile/cloudflare_turnstile.dart';
@@ -516,6 +518,18 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 16),
                   const Text('歡迎使用 BLUE-SHIELD', textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CommunicationPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.chat),
+                    label: const Text('進入安全通訊中心'),
+                  ),
                 ],
               ],
             ),
