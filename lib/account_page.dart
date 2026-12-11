@@ -1,3 +1,4 @@
+import 'anti_scam_page.dart';
 import 'communication_page.dart';
 
 import 'package:flutter/material.dart';
@@ -530,6 +531,19 @@ class _ProfilePageState extends State<ProfilePage> {
                     icon: const Icon(Icons.chat),
                     label: const Text('進入安全通訊中心'),
                   ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AntiScamPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.security),
+                    label: const Text('進入智慧防詐中心'),
+                  ),
+
                 ],
               ],
             ),
