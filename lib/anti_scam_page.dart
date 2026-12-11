@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import 'anti_scam_engine.dart';
 
 class AntiScamPage extends StatefulWidget {
-  const AntiScamPage({super.key});
+  final String? sharedText;
+
+  const AntiScamPage({super.key, this.sharedText});
 
   @override
   State<AntiScamPage> createState() => _AntiScamPageState();
@@ -12,6 +16,48 @@ class _AntiScamPageState extends State<AntiScamPage> {
   final controller = TextEditingController();
   ScamResult? result;
 
+  bool _loadText(String value) {
+    final input = value.trim();
+    if (input.isEmpty || input.length > 10000) {
+      return false;
+    }
+
+    controller.text = input;
+    result = AntiScamEngine.analyze(input);
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final shared = widget.sharedText;
+    if (shared != null) {
+      _loadText(shared);
+    }
+  }
+
+  Future<void> pasteAndAnalyze() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+
+      if (!mounted) return;
+
+      var accepted = false;
+      setState(() {
+        accepted = _loadText(data?.text ?? '');
+      });
+
+      if (!accepted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('剪貼簿沒有文字或內容超過長度限制')));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('無法讀取剪貼簿，請手動貼上')));
+    }
+  }
+
   @override
   void dispose() {
     controller.dispose();
@@ -20,7 +66,10 @@ class _AntiScamPageState extends State<AntiScamPage> {
 
   void analyze() {
     final input = controller.text.trim();
-    if (input.isEmpty) return;
+    if (input.isEmpty || input.length > 10000) {
+      setState(() => result = null);
+      return;
+    }
 
     setState(() {
       result = AntiScamEngine.analyze(input);
@@ -33,26 +82,20 @@ class _AntiScamPageState extends State<AntiScamPage> {
     final color = report == null
         ? Colors.teal
         : report.score >= 60
-            ? Colors.red
-            : report.score >= 25
-                ? Colors.orange
-                : Colors.teal;
+        ? Colors.red
+        : report.score >= 25
+        ? Colors.orange
+        : Colors.teal;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('BLUE-SHIELD 智慧防詐中心'),
-      ),
+      appBar: AppBar(title: const Text('BLUE-SHIELD 智慧防詐中心')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              const Icon(
-                Icons.security,
-                size: 64,
-                color: Colors.teal,
-              ),
+              const Icon(Icons.security, size: 64, color: Colors.teal),
               const SizedBox(height: 16),
               const Text(
                 '可疑網址與詐騙訊息檢查',
@@ -60,10 +103,7 @@ class _AntiScamPageState extends State<AntiScamPage> {
                 style: TextStyle(fontSize: 22),
               ),
               const SizedBox(height: 12),
-              const Text(
-                '本機規則分析｜不會上傳內容或開啟網址',
-                textAlign: TextAlign.center,
-              ),
+              const Text('本機規則分析｜不會上傳內容或開啟網址', textAlign: TextAlign.center),
               const SizedBox(height: 24),
               TextField(
                 controller: controller,
@@ -79,6 +119,12 @@ class _AntiScamPageState extends State<AntiScamPage> {
                   hintText: '貼上可疑網址、簡訊或聊天內容',
                 ),
               ),
+              OutlinedButton.icon(
+                onPressed: pasteAndAnalyze,
+                icon: const Icon(Icons.content_paste),
+                label: const Text('貼上並分析'),
+              ),
+              const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: analyze,
                 icon: const Icon(Icons.search),

@@ -1,4 +1,8 @@
 import 'account_page.dart';
+import 'anti_scam_page.dart';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,12 +20,105 @@ Future<void> main() async {
   runApp(const BlueShieldApp());
 }
 
-class BlueShieldApp extends StatelessWidget {
-  const BlueShieldApp({super.key});
+class BlueShieldApp extends StatefulWidget {
+  final Widget? testHome;
+
+  const BlueShieldApp({super.key}) : testHome = null;
+
+  @visibleForTesting
+  const BlueShieldApp.test({super.key, required Widget home}) : testHome = home;
+
+  @override
+  State<BlueShieldApp> createState() => _BlueShieldAppState();
+}
+
+class _BlueShieldAppState extends State<BlueShieldApp> {
+  final navigatorKey = GlobalKey<NavigatorState>();
+  static const shareChannel = MethodChannel('blue_shield/share');
+  Route<void>? activeShareRoute;
+  bool readingShare = false;
+  bool shareRequested = false;
+
+  bool get supportsShare =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (supportsShare) {
+      shareChannel.setMethodCallHandler((call) async {
+        if (call.method == 'shareAvailable') {
+          await readSharedText();
+        }
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) readSharedText();
+      });
+    }
+  }
+
+  Future<void> readSharedText() async {
+    if (!mounted) return;
+    shareRequested = true;
+    if (readingShare) return;
+    readingShare = true;
+
+    try {
+      while (mounted && shareRequested) {
+        shareRequested = false;
+        final navigator = navigatorKey.currentState;
+        if (navigator == null) return;
+
+        final text = await shareChannel.invokeMethod<String>('takeSharedText');
+
+        if (!mounted) return;
+        if (text == null || text.trim().isEmpty || text.length > 10000) {
+          continue;
+        }
+
+        final nav = navigatorKey.currentState;
+        if (nav == null) continue;
+
+        final previous = activeShareRoute;
+        final route = MaterialPageRoute<void>(
+          builder: (_) => AntiScamPage(sharedText: text),
+        );
+
+        activeShareRoute = route;
+
+        if (previous != null && previous.isActive) {
+          nav.removeRoute(previous);
+        }
+
+        nav.push(route).whenComplete(() {
+          if (identical(activeShareRoute, route)) {
+            activeShareRoute = null;
+          }
+        });
+      }
+    } on PlatformException {
+      // Never log shared private content.
+    } on MissingPluginException {
+      // Native sharing is unavailable.
+    } finally {
+      readingShare = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (supportsShare) {
+      shareChannel.setMethodCallHandler(null);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'BLUE-SHIELD',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -29,7 +126,7 @@ class BlueShieldApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087EAA)),
         scaffoldBackgroundColor: const Color(0xFFF3F7FA),
       ),
-      home: const AccountGate(),
+      home: widget.testHome ?? const AccountGate(),
     );
   }
 }
